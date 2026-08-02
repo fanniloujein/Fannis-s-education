@@ -1,0 +1,439 @@
+// ============================================================================
+// Fanni's Education — Schéma de base de données (PostgreSQL + Prisma)
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------------------
+// Utilisateurs & rôles
+// ----------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  TEACHER
+  PARENT
+  STUDENT
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String // hashé avec bcrypt
+  role          Role
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  parent   Parent?
+  teacher  Teacher?
+  admin    Admin?
+  student  Student?
+
+  notifications Notification[]
+  sentMessages     Message[] @relation("MessagesSent")
+
+  @@map("users")
+}
+
+model Admin {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  firstName String
+  lastName  String
+
+  @@map("admins")
+}
+
+// ----------------------------------------------------------------------------
+// Parents & élèves
+// ----------------------------------------------------------------------------
+
+model Parent {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  firstName String
+  lastName  String
+  phone     String
+  address   String
+
+  students     Student[]
+  payments     Payment[]
+  invoices     Invoice[]
+  messages     Message[]
+  comments     Comment[]
+  documents    Document[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("parents")
+}
+
+enum Gender {
+  M
+  F
+}
+
+enum EducationLevel {
+  PRIMAIRE
+  COLLEGE
+  TROISIEME_ECONOMIE
+  BAC_ECONOMIE
+  TROISIEME_INFORMATIQUE
+  FORMATION_BUREAUTIQUE
+}
+
+model Student {
+  id        String   @id @default(cuid())
+  parentId  String
+  parent    Parent   @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  // Accès personnel optionnel de l'élève (créé par le parent à l'inscription,
+  // ou plus tard par l'administration).
+  userId String? @unique
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  firstName   String
+  lastName    String
+  birthDate   DateTime
+  gender      Gender
+  school      String?
+  grade       String?
+  photoUrl    String?
+
+  level EducationLevel
+
+  // Pour la formation bureautique : l'apprenant est-il un enfant ou un adulte ?
+  bureauticParticipant String? // "ENFANT" | "ADULTE"
+
+  enrollments  Enrollment[]
+  schedules    Schedule[]
+  attendances  Attendance[]
+  reports      Report[]
+  comments     Comment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("students")
+}
+
+// ----------------------------------------------------------------------------
+// Matières, cours & inscriptions
+// ----------------------------------------------------------------------------
+
+model Subject {
+  id    String @id @default(cuid())
+  name  String @unique
+  level EducationLevel[]   // niveaux pour lesquels cette matière est proposée
+  icon  String?
+
+  enrollments Enrollment[]
+  courses     Course[]
+
+  @@map("subjects")
+}
+
+model Course {
+  id        String   @id @default(cuid())
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  teacherId String?
+  teacher   Teacher? @relation(fields: [teacherId], references: [id])
+
+  title       String
+  description String?
+
+  schedules Schedule[]
+
+  createdAt DateTime @default(now())
+
+  @@map("courses")
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([studentId, subjectId])
+  @@map("enrollments")
+}
+
+// ----------------------------------------------------------------------------
+// Professeurs
+// ----------------------------------------------------------------------------
+
+model Teacher {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  firstName String
+  lastName  String
+  phone     String?
+  bio       String?
+  photoUrl  String?
+  subjectsTaught String[] // libellés simples pour affichage rapide
+
+  courses     Course[]
+  schedules   Schedule[]
+  attendances Attendance[]
+  reports     Report[]
+  documents   Document[]
+  comments    Comment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("teachers")
+}
+
+// ----------------------------------------------------------------------------
+// Emplois du temps & présence
+// ----------------------------------------------------------------------------
+
+enum SessionStatus {
+  PLANIFIEE
+  REPORTEE
+  TERMINEE
+  ANNULEE
+}
+
+model Schedule {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacherId String
+  teacher   Teacher  @relation(fields: [teacherId], references: [id])
+  courseId  String?
+  course    Course?  @relation(fields: [courseId], references: [id])
+
+  startsAt DateTime
+  endsAt   DateTime
+  location String   @default("À domicile") // "À domicile" | "En ligne" | "Centre"
+  status   SessionStatus @default(PLANIFIEE)
+
+  attendance Attendance?
+  report     Report?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("schedules")
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  RETARD
+}
+
+model Attendance {
+  id         String   @id @default(cuid())
+  scheduleId String   @unique
+  schedule   Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    Student  @relation(fields: [studentId], references: [id])
+  teacherId  String
+  teacher    Teacher  @relation(fields: [teacherId], references: [id])
+
+  status AttendanceStatus
+  note   String?
+
+  createdAt DateTime @default(now())
+
+  @@map("attendances")
+}
+
+// ----------------------------------------------------------------------------
+// Rapports quotidiens (consultation après chaque séance)
+// ----------------------------------------------------------------------------
+
+model Report {
+  id         String   @id @default(cuid())
+  scheduleId String   @unique
+  schedule   Schedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    Student  @relation(fields: [studentId], references: [id])
+  teacherId  String
+  teacher    Teacher  @relation(fields: [teacherId], references: [id])
+
+  date            DateTime
+  chapterCovered  String
+  behavior        String // ex: "Excellent", "Bon", "À améliorer"
+  participation   String
+  exercisesDone   String?
+  strengths       String?
+  weaknesses      String?
+  homework        String?
+  comment         String?
+
+  createdAt DateTime @default(now())
+
+  @@map("reports")
+}
+
+// ----------------------------------------------------------------------------
+// Messagerie
+// ----------------------------------------------------------------------------
+
+model Message {
+  id       String @id @default(cuid())
+  senderId String
+  sender   User   @relation("MessagesSent", fields: [senderId], references: [id])
+  parentId String?
+  parent   Parent? @relation(fields: [parentId], references: [id])
+
+  content     String
+  attachmentUrl String?
+  readAt      DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@map("messages")
+}
+
+// ----------------------------------------------------------------------------
+// Commentaires (échanges courts liés à un élève)
+// ----------------------------------------------------------------------------
+
+model Comment {
+  id        String  @id @default(cuid())
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacherId String?
+  teacher   Teacher? @relation(fields: [teacherId], references: [id])
+  parentId  String?
+  parent    Parent?  @relation(fields: [parentId], references: [id])
+
+  content   String
+  createdAt DateTime @default(now())
+
+  @@map("comments")
+}
+
+// ----------------------------------------------------------------------------
+// Notifications
+// ----------------------------------------------------------------------------
+
+enum NotificationType {
+  RAPPEL_SEANCE_24H
+  RAPPEL_SEANCE_1H
+  PAIEMENT_RETARD
+  NOUVELLE_SEANCE
+  NOUVEAU_COMMENTAIRE
+  NOUVEAU_RAPPORT
+  NOUVEAU_MESSAGE
+}
+
+model Notification {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type    NotificationType
+  title   String
+  message String
+  readAt  DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@map("notifications")
+}
+
+// ----------------------------------------------------------------------------
+// Paiements & factures
+// ----------------------------------------------------------------------------
+
+enum PaymentFormula {
+  PAR_SEANCE
+  HEBDOMADAIRE
+  MENSUEL
+  TRIMESTRIEL
+  COMPLET
+}
+
+enum PaymentStatus {
+  PAYE
+  EN_ATTENTE
+  EN_RETARD
+}
+
+model PricingPlan {
+  id      String         @id @default(cuid())
+  formula PaymentFormula @unique
+  label   String
+  price   Float // en TND, modifiable uniquement par l'administrateur
+  updatedAt DateTime @updatedAt
+
+  @@map("pricing_plans")
+}
+
+model Payment {
+  id       String @id @default(cuid())
+  parentId String
+  parent   Parent @relation(fields: [parentId], references: [id])
+
+  formula PaymentFormula
+  amount  Float
+  status  PaymentStatus @default(EN_ATTENTE)
+  dueDate DateTime
+  paidAt  DateTime?
+
+  invoice Invoice?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("payments")
+}
+
+model Invoice {
+  id        String  @id @default(cuid())
+  paymentId String  @unique
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  parentId  String
+  parent    Parent  @relation(fields: [parentId], references: [id])
+
+  number    String   @unique
+  issuedAt  DateTime @default(now())
+  pdfUrl    String?
+
+  @@map("invoices")
+}
+
+// ----------------------------------------------------------------------------
+// Documents partagés
+// ----------------------------------------------------------------------------
+
+model Document {
+  id        String   @id @default(cuid())
+  teacherId String?
+  teacher   Teacher? @relation(fields: [teacherId], references: [id])
+  parentId  String?
+  parent    Parent?  @relation(fields: [parentId], references: [id])
+
+  title     String
+  url       String
+  fileType  String // "pdf" | "image" | "docx" ...
+
+  createdAt DateTime @default(now())
+
+  @@map("documents")
+}

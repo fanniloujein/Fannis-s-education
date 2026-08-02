@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  h1, h2, h3, h4 {
+    @apply font-display text-ink;
+  }
+  ::selection {
+    @apply bg-amber-200 text-ink;
+  }
+  :focus-visible {
+    outline: 2px solid #2563EB;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply font-mono text-xs uppercase tracking-[0.18em] text-navy-500/70;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-navy-500 px-6 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-navy-600 focus-visible:outline-offset-4;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-navy-500/20 bg-white px-6 py-3 text-sm font-semibold text-navy-600 transition hover:border-navy-500/40 hover:bg-navy-50;
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-amber-200 px-6 py-3 text-sm font-semibold text-navy-800 shadow-card transition hover:bg-amber-300;
+  }
+
+  .card {
+    @apply rounded-2xl border border-navy-500/10 bg-white shadow-card;
+  }
+
+  .input {
+    @apply mt-1.5 w-full rounded-lg border border-navy-500/15 px-4 py-2.5 text-sm outline-none focus:border-navy-500;
+  }
+
+  /* Motif "onglet de classeur" — signature visuelle du design */
+  .binder-tab {
+    @apply relative rounded-t-xl border border-b-0 border-navy-500/10 bg-white px-4 py-2.5 text-sm font-medium text-navy-500/60 shadow-tab transition-colors;
+  }
+  .binder-tab[data-active="true"] {
+    @apply bg-navy-500 text-white;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}

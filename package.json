@@ -1,0 +1,51 @@
+{
+  "name": "fannis-education",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fanni's Education — plateforme de cours particuliers, formations et suivi pédagogique",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "prisma db seed",
+    "db:studio": "prisma studio"
+  },
+  "dependencies": {
+    "next": "14.2.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "next-auth": "4.24.7",
+    "@prisma/client": "5.17.0",
+    "bcryptjs": "2.4.3",
+    "zod": "3.23.8",
+    "react-hook-form": "7.52.1",
+    "@hookform/resolvers": "3.9.0",
+    "lucide-react": "0.400.0",
+    "date-fns": "3.6.0",
+    "clsx": "2.1.1",
+    "resend": "3.4.0",
+    "recharts": "2.12.7",
+    "dotenv": "16.4.5"
+  },
+  "devDependencies": {
+    "typescript": "5.5.3",
+    "@types/node": "20.14.10",
+    "@types/react": "18.3.3",
+    "@types/react-dom": "18.3.0",
+    "@types/bcryptjs": "2.4.6",
+    "prisma": "5.17.0",
+    "tailwindcss": "3.4.6",
+    "postcss": "8.4.39",
+    "autoprefixer": "10.4.19",
+    "tsx": "4.16.2",
+    "eslint": "8.57.0",
+    "eslint-config-next": "14.2.5"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  }
+}
